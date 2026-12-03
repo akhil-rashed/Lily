@@ -52,6 +52,135 @@
   @keyframes pulse{0%,100%{opacity:.3}50%{opacity:.45}}
   @keyframes pulse2{0%,100%{opacity:.22}50%{opacity:.36}}
   @keyframes fadein{0%{opacity:1}100%{opacity:0;visibility:hidden}}
+  
+  /* =========================================
+   PREMIUM CURVED ZIPPER INTRO
+========================================= */
+
+#zip-intro {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 999999;
+  overflow: hidden;
+  background: transparent;
+  isolation: isolate;
+}
+
+/* SVG shape layer */
+#zip-intro .zip-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+/* Both orange shapes */
+#zip-intro .zip-shape {
+  transform-box: view-box;
+  transition:
+    transform 1.35s cubic-bezier(.76, 0, .18, 1),
+    opacity .7s ease;
+  will-change: transform;
+}
+
+/* Premium metallic center pull */
+#zip-intro .zip-pull {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 58px;
+  height: 58px;
+  padding: 0;
+  border: 1px solid rgba(255,255,255,.8);
+  border-radius: 50%;
+  background:
+    linear-gradient(145deg,
+      #ffffff 0%,
+      #e8e5dd 22%,
+      #aaa79f 48%,
+      #f8f6ed 72%,
+      #b8b5ad 100%);
+  box-shadow:
+    0 5px 16px rgba(75, 25, 0, .28),
+    inset 0 2px 3px rgba(255,255,255,.95),
+    inset 0 -2px 4px rgba(0,0,0,.16);
+  cursor: pointer;
+  z-index: 5;
+  display: grid;
+  place-items: center;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    transform .35s cubic-bezier(.2,.8,.2,1),
+    opacity .35s ease,
+    box-shadow .35s ease;
+}
+
+/* Small central detail */
+#zip-intro .zip-pull::before {
+  content: "";
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  border: 2px solid #77736b;
+  background: linear-gradient(145deg, #f8f6ef, #d4d0c5);
+  box-shadow:
+    inset 0 1px 3px rgba(0,0,0,.18),
+    0 1px 1px rgba(255,255,255,.8);
+}
+
+/* Subtle interaction */
+@media (hover: hover) {
+  #zip-intro .zip-pull:hover {
+    transform: translate(-50%, -50%) scale(1.09);
+    box-shadow:
+      0 8px 24px rgba(75,25,0,.32),
+      inset 0 2px 3px rgba(255,255,255,.95);
+  }
+}
+
+#zip-intro .zip-pull:active {
+  transform: translate(-50%, -50%) scale(.94);
+}
+
+/* Opening animation */
+#zip-intro.is-opening .zip-top {
+  transform: translateY(-110%);
+}
+
+#zip-intro.is-opening .zip-bottom {
+  transform: translateY(110%);
+}
+
+#zip-intro.is-opening .zip-pull {
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(.45);
+  pointer-events: none;
+}
+
+/* Remove overlay after animation */
+#zip-intro.is-gone {
+  display: none;
+}
+
+/* Smaller screens */
+@media (max-width: 600px) {
+  #zip-intro .zip-pull {
+    width: 54px;
+    height: 54px;
+  }
+}
+
+/* Accessibility */
+@media (prefers-reduced-motion: reduce) {
+  #zip-intro .zip-shape {
+    transition-duration: .3s;
+  }
+}
+
 </style>
 </head>
 <body>
@@ -65,6 +194,67 @@
 <canvas id="n1"></canvas>
 <div class="layer vig"></div>
 <div class="layer fade"></div>
+
+<!-- PREMIUM CURVED ZIPPER INTRO -->
+
+<div id="zip-intro">
+
+  <svg
+    class="zip-art"
+    viewBox="0 0 1000 1000"
+    preserveAspectRatio="none"
+    xmlns="http://www.w3.org/2000/svg"
+    aria-hidden="true"
+  >
+
+    <defs>
+      <linearGradient id="zipOrange" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#FF650D"/>
+        <stop offset="50%" stop-color="#FF5A00"/>
+        <stop offset="100%" stop-color="#F94D00"/>
+      </linearGradient>
+    </defs>
+
+    <!-- Upper shape -->
+    <path
+      class="zip-shape zip-top"
+      fill="url(#zipOrange)"
+      d="
+        M 0 0
+        H 1000
+        V 500
+        C 800 470, 650 530, 500 500
+        C 350 470, 200 530, 0 500
+        Z
+      "
+    />
+
+    <!-- Lower shape: perfectly matching curved edge -->
+    <path
+      class="zip-shape zip-bottom"
+      fill="url(#zipOrange)"
+      d="
+        M 0 500
+        C 200 530, 350 470, 500 500
+        C 650 530, 800 470, 1000 500
+        V 1000
+        H 0
+        Z
+      "
+    />
+
+  </svg>
+
+  <!-- Only the center zipper pull -->
+  <button
+    class="zip-pull"
+    id="zip-open"
+    aria-label="Open intro"
+    type="button"
+  ></button>
+
+</div>
+
 <script>
 
 const TAU = Math.PI * 2;
@@ -802,51 +992,156 @@ function frameLoop(now) {
 }
 requestAnimationFrame(frameLoop);
 
-/* ---------- My MP3 (Web Audio autoplay) ---------- */
-(function () {
-  const SRC = 'ShapeOfYou.mp3'; 
-  const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
-  const ac = new AC(), gain = ac.createGain();
-  gain.gain.value = 0; gain.connect(ac.destination);
-  const EV = ['pointerdown', 'touchend', 'click', 'keydown'];
-  let buffer = null, fallback = null, started = false;
 
-  async function load() {
+/* ---------- MP3: Play ONLY when zipper is clicked ---------- */
+
+(function () {
+
+  const SRC = 'ShapeOfYou.mp3';
+
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return;
+
+  const ac = new AC();
+  const gain = ac.createGain();
+
+  gain.gain.value = 0;
+  gain.connect(ac.destination);
+
+  let buffer = null;
+  let fallback = null;
+  let requested = false;
+  let started = false;
+
+  // Preload music silently; do NOT play yet
+  async function loadMusic() {
     try {
       let data;
+
       if (SRC.startsWith('data:')) {
-        data = Uint8Array.from(atob(SRC.split(',')[1]), c => c.charCodeAt(0)).buffer;
+        data = Uint8Array.from(
+          atob(SRC.split(',')[1]),
+          c => c.charCodeAt(0)
+        ).buffer;
       } else {
-        const r = await fetch(SRC);
-        if (!r.ok) throw new Error('not found');
-        data = await r.arrayBuffer();
+        const response = await fetch(SRC);
+        if (!response.ok) throw new Error('Audio file not found');
+        data = await response.arrayBuffer();
       }
+
       buffer = await ac.decodeAudioData(data);
-    } catch (e) {
-      fallback = new Audio(SRC); fallback.loop = true;
+
+      // If zipper was already clicked, start now
+      tryStart();
+
+    } catch (error) {
+      fallback = new Audio(SRC);
+      fallback.loop = true;
+      fallback.preload = 'auto';
+
+      // Fallback also waits for the zipper click
+      if (requested) playFallback();
     }
-    start();
   }
 
-  function play() {
-    if (started) return;
+  function playMusic() {
+    if (started || !buffer) return;
+
     started = true;
-    const s = ac.createBufferSource();
-    s.buffer = buffer; s.loop = true; s.connect(gain); s.start();
-    gain.gain.linearRampToValueAtTime(0.9, ac.currentTime + 5);
-    EV.forEach(e => removeEventListener(e, start, true));
+
+    const source = ac.createBufferSource();
+    source.buffer = buffer;
+    source.loop = true;
+    source.connect(gain);
+
+    // Start immediately with a very short volume fade
+    gain.gain.cancelScheduledValues(ac.currentTime);
+    gain.gain.setValueAtTime(0, ac.currentTime);
+    gain.gain.linearRampToValueAtTime(0.9, ac.currentTime + 0.15);
+
+    source.start(0);
   }
 
-  function start() {
-    if (fallback) {
-      fallback.play().then(() => EV.forEach(e => removeEventListener(e, start, true))).catch(() => {});
-    } else if (buffer) {
-      ac.resume().then(() => { if (ac.state === 'running') play(); });
+  function tryStart() {
+    if (!requested || started || !buffer) return;
+
+    if (ac.state === 'running') {
+      playMusic();
     }
   }
 
-  EV.forEach(e => addEventListener(e, start, true));
-  load();
+  function playFallback() {
+    if (!requested || started || !fallback) return;
+
+    started = true;
+    fallback.volume = 0.9;
+    fallback.play().catch(() => {
+      started = false;
+    });
+  }
+
+  // This event is triggered by the zipper pull click
+  window.addEventListener('zipper:open', () => {
+
+    if (requested) return;
+
+    requested = true;
+
+    if (fallback) {
+      playFallback();
+      return;
+    }
+
+    // Resume AudioContext directly from the click interaction
+    ac.resume().then(() => {
+      tryStart();
+    });
+
+  }, { once: true });
+
+  // Load in advance, but never autoplay
+  loadMusic();
+
+})();
+
+/* =========================================
+   CURVED ZIPPER OPEN INTERACTION
+========================================= */
+
+(() => {
+
+  const intro = document.getElementById("zip-intro");
+  const pull = document.getElementById("zip-open");
+
+  if (!intro || !pull) return;
+
+  let opened = false;
+
+  function openIntro() {
+
+    if (opened) return;
+
+    opened = true;
+    window.dispatchEvent(new Event("zipper:open"));
+
+    // Move both shapes simultaneously
+    intro.classList.add("is-opening");
+
+    // Remove intro after animation
+    setTimeout(() => {
+
+      intro.classList.add("is-gone");
+
+      setTimeout(() => {
+        intro.remove();
+      }, 500);
+
+    }, 1400);
+
+  }
+
+  pull.addEventListener("click", openIntro);
+
 })();
 </script>
 </body>
